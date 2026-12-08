@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Опросник для заказа мебели</title>
+<meta name="claude:search" content="Пошаговая веб-форма для заказчика корпусной мебели: выбор изделия (кухня, шкаф, гардеробная, тумба), материалов, фурнитуры, опор и крепления с картинками. В конце собирается готовая заявка, которую можно скопировать и отправить конструктору. Похожа на анкету или конфигуратор.">
+<style>
+:root{--bg:#f7f6f2;--card:#fff;--tx:#1d1d1b;--mut:#6b6a64;--ln:#dcdad2;--ac:#c2571a;--acb:#fbe9dd;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1b19;--card:#262623;--tx:#f0efe9;--mut:#a3a199;--ln:#3c3b36;--ac:#f08a4b;--acb:#3a2a1f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1b1b19;--card:#262623;--tx:#f0efe9;--mut:#a3a199;--ln:#3c3b36;--ac:#f08a4b;--acb:#3a2a1f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:1.5rem;margin:8px 0}h2{font-size:1.2rem;margin:20px 0 4px}
+p.s{color:var(--mut);margin:0 0 12px}
+.bar{height:6px;background:var(--ln);border-radius:3px;margin:8px 0 16px}.bar i{display:block;height:100%;background:var(--ac);border-radius:3px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.t{background:var(--card);border:2px solid var(--ln);border-radius:12px;padding:10px;text-align:left;color:var(--tx);font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:4px;min-height:64px}
+.t.on{border-color:var(--ac);background:var(--acb)}
+.t b{font-size:.95rem}.t small{color:var(--mut);font-size:.8rem}.t svg{color:var(--ac)}
+.t.auto{border-style:dashed}
+textarea,input{width:100%;background:var(--card);color:var(--tx);border:2px solid var(--ln);border-radius:10px;padding:10px;font:inherit}
+textarea{min-height:80px}
+.nav{display:flex;gap:10px;margin:24px 0}
+button.b{border:0;border-radius:10px;padding:12px 18px;font:inherit;font-weight:600;cursor:pointer;background:var(--ac);color:#fff}
+button.b.g{background:var(--card);color:var(--tx);border:2px solid var(--ln)}
+pre{white-space:pre-wrap;background:var(--card);border:2px solid var(--ln);border-radius:10px;padding:12px;font:inherit}
+</style>
+</head>
+<body><main id="app"></main>
+<script>
+const AUTO='На выбор конструктора';
+const T={k:'Кухня',s:'Шкаф',g:'Гардеробная',t:'Тумба / комод'};
+const TI={k:'Размеры, форма, техника',s:'Распашной, купе, встроенный',g:'Угловая, линейная, П-образная',t:'Комод, ТВ-тумба, под раковину'};
+const S=d=>'<svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>';
+const IC={
+conf:S('<rect x="14" y="6" width="20" height="8" rx="2"/><path d="M24 14v28M19 20l10 3M19 28l10 3M19 36l10 3"/>'),
+ecc:S('<circle cx="24" cy="18" r="9"/><circle cx="24" cy="18" r="3"/><path d="M24 27v15M20 42h8"/>'),
+dow:S('<rect x="17" y="8" width="14" height="32" rx="3"/><path d="M17 16h14M17 32h14"/>'),
+hn:S('<path d="M12 18h24M16 18v8M32 18v8"/><rect x="6" y="26" width="36" height="12" rx="2"/>'),
+hp:S('<rect x="8" y="10" width="32" height="28" rx="2"/><path d="M8 18h32"/>'),
+hg:S('<rect x="8" y="10" width="32" height="28" rx="2"/><path d="M14 20h20" stroke-width="5"/>'),
+hu:S('<rect x="8" y="10" width="32" height="28" rx="2"/><path d="M24 30V18m-5 5 5-5 5 5"/>'),
+lp:S('<rect x="10" y="6" width="28" height="10"/><path d="M20 16h8l2 20H18zM14 40h20"/>'),
+lm:S('<rect x="10" y="6" width="28" height="10"/><path d="M22 16v22M26 16v22M16 40h16"/>'),
+lh:S('<rect x="10" y="6" width="28" height="28" rx="2"/><path d="M16 34v6M32 34v6M12 42h8M28 42h8"/>'),
+pl:S('<rect x="10" y="6" width="28" height="26" rx="2"/><rect x="12" y="32" width="24" height="8"/>'),
+rail:S('<rect x="6" y="8" width="36" height="6"/><path d="M14 14v6M34 14v6"/><rect x="8" y="20" width="32" height="22" rx="2"/>'),
+han:S('<path d="M6 10h36M24 10v8"/><rect x="10" y="18" width="28" height="22" rx="2"/><circle cx="24" cy="24" r="2"/>'),
+ang:S('<path d="M10 8v32h28M10 24h10M24 40V30"/>'),
+sa:S('<rect x="8" y="6" width="32" height="36"/><path d="M8 24h32" stroke-width="4"/><circle cx="12" cy="14" r="1"/><circle cx="12" cy="20" r="1"/><circle cx="12" cy="32" r="1"/><circle cx="36" cy="14" r="1"/><circle cx="36" cy="20" r="1"/><circle cx="36" cy="32" r="1"/>'),
+sf:S('<rect x="8" y="6" width="32" height="36"/><path d="M8 24h32" stroke-width="4"/><circle cx="14" cy="24" r="3"/><circle cx="34" cy="24" r="3"/>'),
+f1:S('<rect x="6" y="18" width="36" height="12"/>'),
+f2:S('<path d="M8 8h12v20h20v12H8z"/>'),
+f3:S('<path d="M8 8h10v22h12V8h10v32H8z"/>'),
+f4:S('<path d="M6 8h36v8H6z"/><rect x="14" y="26" width="20" height="10"/>')};
+const Q=(id,t,k,o,w,x)=>Object.assign({id,t,k,o:o||[],w},x);
+const HINGE=[['Подешевле','Boyard, GTV, Firmax'],['Средний уровень','Hettich, Samet, Linken System'],['Подороже','Blum, Hettich Sensys, Grass'],['Не нужны']];
+const DRAWER=[['Готовые, подешевле','Boyard, GTV'],['Готовые, средний уровень','Hettich'],['Готовые, подороже','Blum Tandembox'],['Направляющие + ящик из материала корпуса','ящик собирается из ЛДСП'],['Не нужны']];
+const STEPS=[
+{n:'Что прислать',q:[
+Q('send','Что вы можете прислать?','multi',[['Чертёж, эскиз или рисунок изделия','можно от руки'],['Фото и картинки из интернета «как хочу»','или ссылки'],['Размеры помещения','стены, потолок, окна, двери; лучше с фото стен и углов'],['Розетки, трубы, батареи, вентиляция','на схеме или фото']],'ksgt',{na:1}),
+Q('tk1','Встраиваемая техника: размеры и расположение','multi',[['Духовой шкаф'],['Варочная панель'],['Посудомойка'],['Холодильник'],['Вытяжка'],['СВЧ']],'k',{na:1,s:'Пришлите размеры (Ш × В × Г) и место на схеме'}),
+Q('tk2','Отдельностоящая техника','multi',[['Холодильник'],['Плита'],['Стиральная машина']],'k',{na:1,s:'Пришлите размеры и место на схеме'}),
+Q('tk3','Техника рядом или внутри, если есть','multi',[['ТВ'],['Стиральная машина'],['Раковина'],['Кондиционер']],'sgt',{na:1,s:'Пришлите размеры и расположение'}),
+Q('note','Размеры и пояснения (кратко)','text',0,'ksgt')]},
+{n:'Изделие',q:[
+Q('form','Форма кухни','single',[['Прямая','',IC.f1],['Угловая','',IC.f2],['П-образная','',IC.f3],['Двухрядная'],['С островом','',IC.f4],['Нестандартная','эскиз пришлю']],'k'),
+Q('up','Верхние шкафы','single',[['До потолка'],['Стандартной высоты'],['Без верхних']],'k'),
+Q('sink','Мойка','single',[['Накладная'],['Врезная'],['Интегрированная']],'k'),
+Q('ant','Антресоли','single',[['Нужны','над верхними шкафами'],['Не нужны']],'k'),
+Q('st','Тип шкафа','single',[['Распашной'],['Купе','раздвижные двери'],['Гармошка'],['Открытый','без дверей'],['Угловой'],['Встроенный в нишу']],'s'),
+Q('sh','Высота шкафа','single',[['До потолка'],['Стандартная']],'s'),
+Q('gt','Тип гардеробной','single',[['Угловая'],['Линейная','вдоль одной стены'],['П-образная'],['Параллельная','две стены'],['Островная'],['Встроенная в нишу']],'g'),
+Q('gd','Двери','single',[['Без дверей'],['Распашные'],['Раздвижные'],['Гармошка'],['Дверь в помещение уже есть']],'g'),
+Q('tt','Что нужно','single',[['Комод'],['ТВ-тумба'],['Прикроватная тумба'],['Тумба под раковину'],['Обувная тумба'],['Консоль / под стол']],'t'),
+Q('tm','Установка','single',[['На опорах'],['Подвесная'],['На цоколе']],'t'),
+Q('size','Габариты изделия (Ш × В × Г, мм)','text',0,'ksgt'),
+Q('fill','Наполнение (полки, штанги, ящики)','single',[['Показано на эскизе']],'sgt')]},
+{n:'Материалы',q:[
+Q('body','Корпус','single',[['ЛДСП 16 мм'],['ЛДСП 18 мм']],'ksgt'),
+Q('fac','Фасады','single',[['ЛДСП'],['МДФ в плёнке ПВХ'],['МДФ в эмали','матовая или глянец'],['Массив / шпон'],['Рамочные']],'ksgt'),
+Q('cb','Цвет корпуса (ссылка, артикул, фото)','text',0,'ksgt'),
+Q('cf','Цвет фасадов (ссылка, артикул, фото)','text',0,'ksgt'),
+Q('edge','Кромка','single',[['0,4 мм','скрытые торцы'],['0,8 мм'],['2 мм','видимые торцы, фасады']],'ksgt'),
+Q('edgew','Какие детали кромить','single',[['Только открытые торцы','скрытые не кромятся'],['Все детали','кромка на всех торцах']],'ksgt'),
+Q('back','Задняя стенка','single',[['ХДФ 3 мм'],['ЛДСП 16 мм']],'ksgt'),
+Q('top','Столешница','single',[['28 мм'],['38 мм'],['40 мм']],'k'),
+Q('apr','Фартук','single',[['Стеновая панель'],['Плитка'],['Стекло'],['Столешница на стену']],'k')]},
+{n:'Фурнитура',q:[
+Q('conn','Соединение корпусов','single',[['Конфирмат','шляпки видны, закрываются заглушками',IC.conf],['Эксцентрик (минификс)','скрытая стяжка',IC.ecc],['Шкант + стяжка','',IC.dow]],'ksgt'),
+Q('hin','Петли','single',HINGE,'ksgt',{na:1}),
+Q('drw','Ящики','single',DRAWER,'ksgt'),
+Q('gui','Направляющие для ящика из материала корпуса','single',[['Роликовые','бюджетные, неполное выдвижение'],['Шариковые','полное выдвижение'],['Скрытого монтажа','с доводчиком, не видны']],'ksgt',{i:()=>A.drw&&A.drw.startsWith('Направляющие')}),
+Q('hnd','Ручки','single',[['Накладные','фото или ссылку пришлите',IC.hn],['Профиль-ручка','',IC.hp],['Паз-ручка','фрезеровка в торце',IC.hg],['Push-to-open','открывание нажатием',IC.hu]],'ksgt'),
+Q('lift','Подъёмники верхних фасадов','single',[['Откидной вверх'],['Складной'],['Не нужны']],'k',{na:1})]},
+{n:'Полки',q:[
+Q('shelf','Полки','single',[['Съёмные регулируемые','в корпусе несколько отверстий — полку можно повесить выше или ниже',IC.sa],['Фиксированные','на эксцентриках в пластиковом корпусе',IC.sf],['Часть регулируемые, часть фиксированные']],'ksgt')]},
+{n:'Опоры и крепление',q:[
+Q('leg','Опоры','single',[['Пластиковые ножки','регулируемые',IC.lp],['Металлические ножки','хром или чёрные',IC.lm],['Скрытые регулируемые','под корпусом, не видны',IC.lh]],'ksgt'),
+Q('plin','Цоколь','single',[['Пластиковый готовый','планка с уплотнителем',IC.pl],['Из материала корпуса','ЛДСП'],['Алюминиевый'],['Из материала фасадов'],['Без цоколя']],'ksgt',{s:'Цоколь крепится к ножкам'}),
+Q('wall','Крепление к стене','single',[['Навесная шина','с регулируемыми навесами',IC.rail],['Шкафные навесы','регулируемые, в корпус',IC.han],['Уголки','от опрокидывания',IC.ang]],'ksgt'),
+
+Q('who','Как с вами связаться (имя, телефон или мессенджер)','text',0,'ksgt')]}
+];
+let type=null,step=0,A={};
+const app=document.getElementById('app');
+function el(t,c,h){const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e}
+function qs(){return STEPS[step].q.filter(q=>q.w.includes(type)&&(!q.i||q.i()))}
+function tile(q,o,mk){
+ const on=q.k==='multi'?(A[q.id]||[]).includes(o[0]):A[q.id]===o[0];
+ const b=el('button','t'+(on?' on':'')+(o.auto?' auto':''),(o[2]||'')+'<b></b><small></small>');
+ b.querySelector('b').textContent=o[0];b.querySelector('small').textContent=o[1]||'';
+ b.onclick=()=>{
+  if(q.k==='multi'){const a=A[q.id]||[];A[q.id]=a.includes(o[0])?a.filter(x=>x!==o[0]):a.concat(o[0])}
+  else A[q.id]=A[q.id]===o[0]?undefined:o[0];
+  render(true)};
+ return b}
+function render(keep){
+ const y=scrollY;app.innerHTML='';
+ if(!type){
+  app.append(el('h1',0,'Заказ мебели'),el('p','s','Ответьте на несколько вопросов — так я сделаю проект быстрее и точнее. Что неизвестно, пропускайте или выбирайте «На выбор конструктора».'),el('h2',0,'Что нужно сделать?'));
+  const g=el('div','grid');
+  for(const k in T){const b=el('button','t','<b></b><small></small>');b.querySelector('b').textContent=T[k];b.querySelector('small').textContent=TI[k];b.onclick=()=>{type=k;step=0;A={};render()};g.append(b)}
+  app.append(g);return}
+ if(step>=STEPS.length){result();return}
+ const bar=el('div','bar','<i style="width:'+Math.round(step/STEPS.length*100)+'%"></i>');
+ app.append(el('p','s','Шаг '+(step+1)+' из '+STEPS.length+' · '+T[type]),bar,el('h1',0,STEPS[step].n));
+ qs().forEach(q=>{
+  app.append(el('h2',0,q.t));if(q.s)app.append(el('p','s',q.s));
+  if(q.k==='text'){const i=q.id==='note'?el('textarea'):el('input');i.value=A[q.id]||'';i.oninput=()=>A[q.id]=i.value;app.append(i);return}
+  const g=el('div','grid');
+  q.o.forEach(o=>g.append(tile(q,o)));
+  if(q.k==='single'){g.append(tile(q,[AUTO,'',''],0))}
+  app.append(g)});
+ const n=el('div','nav');
+ const bk=el('button','b g','Назад');bk.onclick=()=>{if(step>0)step--;else type=null;render();scrollTo(0,0)};
+ const nx=el('button','b',step===STEPS.length-1?'Готово':'Далее');nx.onclick=()=>{step++;render();scrollTo(0,0)};
+ n.append(bk,nx);app.append(n);
+ if(keep)scrollTo(0,y)}
+function summary(){
+ const L=['Заявка: '+T[type],''];
+ STEPS.forEach(s=>s.q.filter(q=>q.w.includes(type)&&(!q.i||q.i())).forEach(q=>{
+  let v=A[q.id];if(Array.isArray(v))v=v.join(', ');
+  if(v)L.push(q.t.replace(/:.*/,'')+': '+v)}));
+ L.push('','Файлы (чертежи, фото, схемы) отправлю вместе с этим сообщением.');
+ return L.join('\n')}
+function result(){
+ app.append(el('h1',0,'Ваша заявка'),el('p','s','Скопируйте текст и отправьте мне вместе с чертежами, фото и схемой помещения.'));
+ const p=el('pre');p.textContent=summary();app.append(p);
+ const n=el('div','nav');
+ const c=el('button','b','Скопировать');
+ c.onclick=async()=>{try{await navigator.clipboard.writeText(summary());c.textContent='Скопировано'}catch(e){const r=document.createRange();r.selectNodeContents(p);const s=getSelection();s.removeAllRanges();s.addRange(r);c.textContent='Выделено — нажмите «Копировать» в меню'}};
+ const bk=el('button','b g','Изменить ответы');bk.onclick=()=>{step=STEPS.length-1;render()};
+ const nw=el('button','b g','Начать заново');nw.onclick=()=>{type=null;A={};render()};
+ n.append(c,bk,nw);app.append(n)}
+render();
+</script>
+</body></html>
